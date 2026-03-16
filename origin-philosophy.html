@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>原点哲学 · 万物归一</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #020508;
+      color: #e8f0ff;
+      font-family: 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    canvas { display: block; }
+
+    /* ── HUD overlay ── */
+    #hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    /* Stage title */
+    #stage-title {
+      position: fixed;
+      top: 36px;
+      left: 50%;
+      transform: translateX(-50%);
+      text-align: center;
+      pointer-events: none;
+    }
+    #stage-title h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: .18em;
+      background: linear-gradient(120deg, #ff9a6c 0%, #ffdd57 40%, #ff6ca8 80%, #a78bfa 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: none;
+    }
+    #stage-title p {
+      margin-top: 6px;
+      font-size: .82rem;
+      color: #a08070;
+      letter-spacing: .1em;
+    }
+
+    /* Narrative card */
+    #card {
+      position: fixed;
+      bottom: 120px;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: 660px;
+      width: 90vw;
+      background: rgba(8, 5, 14, 0.85);
+      border: 1px solid rgba(255, 160, 80, 0.22);
+      border-radius: 16px;
+      padding: 22px 30px;
+      backdrop-filter: blur(20px);
+      transition: opacity .5s;
+    }
+    #card .step-tag {
+      font-size: .7rem;
+      letter-spacing: .18em;
+      color: #ffaa66;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    #card h2 {
+      font-size: 1.28rem;
+      font-weight: 600;
+      margin-bottom: 10px;
+      color: #f0e8ff;
+    }
+    #card p {
+      font-size: .88rem;
+      line-height: 1.85;
+      color: #a89880;
+    }
+    #card .highlight {
+      color: #ffcc88;
+      font-weight: 600;
+    }
+    #card .em {
+      color: #c4a8ff;
+      font-style: italic;
+    }
+
+    /* Controls */
+    #controls {
+      position: fixed;
+      bottom: 36px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 14px;
+      pointer-events: all;
+    }
+    .btn {
+      padding: 10px 28px;
+      border-radius: 40px;
+      border: 1px solid rgba(255,160,80,.35);
+      background: rgba(30, 15, 5, 0.6);
+      color: #ffcca0;
+      font-size: .9rem;
+      letter-spacing: .06em;
+      cursor: pointer;
+      transition: background .25s, border-color .25s, transform .15s;
+      backdrop-filter: blur(8px);
+    }
+    .btn:hover {
+      background: rgba(90, 40, 10, 0.55);
+      border-color: rgba(255,180,100,.7);
+      transform: translateY(-2px);
+    }
+    .btn:active { transform: translateY(0); }
+    .btn.primary {
+      background: linear-gradient(135deg, #8b3a10 0%, #c05020 100%);
+      border-color: rgba(255,160,80,.5);
+      color: #ffe8cc;
+    }
+
+    /* Progress dots */
+    #dots {
+      position: fixed;
+      bottom: 88px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: rgba(255,140,60,.2);
+      transition: background .4s, transform .4s;
+    }
+    .dot.active {
+      background: #ffaa55;
+      transform: scale(1.4);
+    }
+
+    /* Quote sidebar */
+    #quote {
+      position: fixed;
+      top: 50%;
+      right: 32px;
+      transform: translateY(-50%);
+      max-width: 160px;
+      opacity: 0;
+      transition: opacity .8s;
+      pointer-events: none;
+    }
+    #quote.visible { opacity: 1; }
+    #quote p {
+      font-size: .75rem;
+      line-height: 1.8;
+      color: #805040;
+      font-style: italic;
+      text-align: right;
+    }
+    #quote .author {
+      margin-top: 8px;
+      font-size: .7rem;
+      color: #ff9955;
+      text-align: right;
+      letter-spacing: .08em;
+    }
+
+    /* Fade veil */
+    #veil {
+      position: fixed;
+      inset: 0;
+      background: #020508;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity .6s;
+    }
+    #veil.show { opacity: 1; }
+  </style>
+</head>
+<body>
+<div id="veil"></div>
+<canvas id="c"></canvas>
+
+<div id="hud">
+  <div id="stage-title">
+    <h1>原点哲学</h1>
+    <p>Origin Philosophy · 万物归一，一生万物</p>
+  </div>
+
+  <div id="card">
+    <div class="step-tag">序 · 第一章</div>
+    <h2>什么是原点？</h2>
+    <p>在无垠的虚空中，存在着一个<span class="highlight">最初的点</span>。
+    它没有大小，没有颜色，没有时间——却包含了一切存在的可能性。
+    <span class="em">原点，是万物诞生之前的沉默。</span></p>
+  </div>
+
+  <div id="dots">
+    <div class="dot active"></div>
+    <div class="dot"></div>
+    <div class="dot"></div>
+    <div class="dot"></div>
+    <div class="dot"></div>
+  </div>
+
+  <div id="controls">
+    <button class="btn" id="btn-prev">← 回溯</button>
+    <button class="btn primary" id="btn-next">探寻 →</button>
+  </div>
+
+  <div id="quote">
+    <p>"道生一，一生二，二生三，三生万物。"</p>
+    <div class="author">— 老子《道德经》</div>
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+/* ══════════════════════════════════════════
+   SCENE SETUP
+══════════════════════════════════════════ */
+const W = window.innerWidth, H = window.innerHeight;
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(W, H);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x020508, 0.014);
+
+const camera = new THREE.PerspectiveCamera(52, W / H, 0.1, 500);
+camera.position.set(0, 3, 30);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.07;
+controls.enablePan = false;
+controls.minDistance = 6;
+controls.maxDistance = 80;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.3;
+
+/* Bloom */
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(W, H), 1.3, 0.6, 0.55);
+composer.addPass(bloom);
+
+/* Lighting */
+scene.add(new THREE.AmbientLight(0x100808, 2.5));
+const warm = new THREE.DirectionalLight(0xff9060, 3.5);
+warm.position.set(12, 18, 8);
+scene.add(warm);
+const cool = new THREE.DirectionalLight(0x6040ff, 1.2);
+cool.position.set(-12, -8, -12);
+scene.add(cool);
+
+/* Deep-space star field */
+const starGeo = new THREE.BufferGeometry();
+const SC = 4000;
+const sp = new Float32Array(SC * 3);
+for (let i = 0; i < SC * 3; i++) sp[i] = (Math.random() - .5) * 400;
+starGeo.setAttribute('position', new THREE.BufferAttribute(sp, 3));
+const starMat = new THREE.PointsMaterial({ color: 0x705848, size: 0.16 });
+scene.add(new THREE.Points(starGeo, starMat));
+
+/* ══════════════════════════════════════════
+   HELPERS
+══════════════════════════════════════════ */
+const group = new THREE.Group();
+scene.add(group);
+
+function clearGroup() {
+  while (group.children.length) {
+    const c = group.children[0];
+    if (c.geometry) c.geometry.dispose();
+    if (c.material) { if (Array.isArray(c.material)) c.material.forEach(m => m.dispose()); else c.material.dispose(); }
+    group.remove(c);
+  }
+}
+
+function mkSphere(r, color, emissive = 0x000000, seg = 28) {
+  return new THREE.Mesh(
+    new THREE.SphereGeometry(r, seg, seg),
+    new THREE.MeshStandardMaterial({ color, emissive, emissiveIntensity: 0.7, roughness: 0.3, metalness: 0.5 })
+  );
+}
+
+function mkLine(a, b, color, opacity = 0.45) {
+  return new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...a), new THREE.Vector3(...b)]),
+    new THREE.LineBasicMaterial({ color, transparent: true, opacity })
+  );
+}
+
+function mkRing(r, tube, color, op = 0.22) {
+  return new THREE.Mesh(
+    new THREE.TorusGeometry(r, tube, 8, 90),
+    new THREE.MeshStandardMaterial({ color, transparent: true, opacity: op, side: THREE.DoubleSide })
+  );
+}
+
+function scatter(n, color, emissive, radius, pR) {
+  const g = new THREE.Group();
+  for (let i = 0; i < n; i++) {
+    const s = mkSphere(pR, color, emissive);
+    const theta = Math.random() * Math.PI * 2;
+    const phi = Math.acos(2 * Math.random() - 1);
+    const r = Math.pow(Math.random(), 0.5) * radius;
+    s.position.set(r * Math.sin(phi) * Math.cos(theta), r * Math.sin(phi) * Math.sin(theta), r * Math.cos(phi));
+    s.userData.vel = new THREE.Vector3((Math.random()-.5)*.012, (Math.random()-.5)*.012, (Math.random()-.5)*.012);
+    g.add(s);
+  }
+  return g;
+}
+
+/* ══════════════════════════════════════════
+   STAGE DATA
+══════════════════════════════════════════ */
+const STAGES = [
+  {
+    tag: '序 · 第一章',
+    title: '什么是原点？',
+    body: '在无垠的虚空中，存在着一个<span class="highlight">最初的点</span>。它没有大小，没有颜色，没有时间——却包含了一切存在的可能性。<span class="em">原点，是万物诞生之前的沉默。</span>',
+    build: buildStage1,
+    camPos: [0, 0, 32],
+    quote: false,
+  },
+  {
+    tag: '第二章 · 展开',
+    title: '从一到无穷',
+    body: '原点不是终点，而是<span class="highlight">一切维度的交汇</span>。当第一道波纹从原点荡开，空间诞生了，时间诞生了，<span class="em">存在本身也因此有了意义。</span>',
+    build: buildStage2,
+    camPos: [0, 4, 26],
+    quote: false,
+  },
+  {
+    tag: '第三章 · 溯源',
+    title: '回归原点的智慧',
+    body: '复杂世界中，我们常常迷失在<span class="highlight">现象的丛林</span>里。原点哲学要求我们不断追问：这一切的根本是什么？剥去层层外衣，<span class="em">找到那个不可再分的核心。</span>',
+    build: buildStage3,
+    camPos: [0, 6, 24],
+    quote: true,
+  },
+  {
+    tag: '第四章 · 创生',
+    title: '原点的无限可能',
+    body: '从原点出发，每一个方向都是等价的可能。<span class="highlight">没有预设的方向，没有必然的路径</span>——这正是原点的自由。站在原点，意味着你可以走向任何地方。<span class="em">这是创造力最纯粹的形态。</span>',
+    build: buildStage4,
+    camPos: [0, 2, 28],
+    quote: false,
+  },
+  {
+    tag: '第五章 · 归一',
+    title: '原点即道',
+    body: '最终，所有的哲学都在追问同一件事：<span class="highlight">存在的本质是什么？</span>原点哲学的答案是：一切皆从"无"中生，也终将归于"无"。<span class="em">然而正是这个"无"，孕育了一切"有"的可能。</span>',
+    build: buildStage5,
+    camPos: [0, 0, 36],
+    quote: true,
+  },
+];
+
+/* ══════════════════════════════════════════
+   STAGE BUILDERS
+══════════════════════════════════════════ */
+
+/* Stage 1: Singular point in void */
+function buildStage1() {
+  clearGroup();
+
+  // The primordial point
+  const core = mkSphere(0.4, 0xffddaa, 0xff8833);
+  core.userData.pulse = true;
+  group.add(core);
+
+  // Faint glow aura
+  const aura = mkSphere(1.6, 0xff6600, 0xff3300, 16);
+  aura.material.transparent = true;
+  aura.material.opacity = 0.06;
+  aura.userData.slowPulse = true;
+  group.add(aura);
+
+  // Distant faint rings (potential, not yet realised)
+  for (let i = 0; i < 4; i++) {
+    const r = mkRing(4 + i * 4, 0.04, 0x553322, 0.05 - i * 0.01);
+    r.rotation.x = (Math.PI / 2) + i * 0.3;
+    r.rotation.z = i * 0.5;
+    group.add(r);
+  }
+
+  document.getElementById('quote').classList.remove('visible');
+}
+
+/* Stage 2: Expansion — big bang ripples */
+function buildStage2() {
+  clearGroup();
+
+  // Bright origin
+  const core = mkSphere(0.6, 0xffffff, 0xffccaa);
+  core.userData.pulse = true;
+  group.add(core);
+
+  // Expanding shells
+  const shellColors = [0xff9955, 0xffcc77, 0xff6699, 0xcc88ff, 0x66bbff];
+  shellColors.forEach((color, i) => {
+    const r = 2.5 + i * 3.2;
+    const shell = mkSphere(r, color, color, 20);
+    shell.material.wireframe = true;
+    shell.material.transparent = true;
+    shell.material.opacity = 0.08 - i * 0.012;
+    shell.userData.expandR = r;
+    shell.userData.expandIdx = i;
+    group.add(shell);
+  });
+
+  // Radial lines bursting out
+  for (let i = 0; i < 24; i++) {
+    const theta = (i / 24) * Math.PI * 2;
+    const phi = Math.acos(2 * (i / 24) - 1);
+    const far = 18 + Math.random() * 6;
+    const dx = Math.sin(phi) * Math.cos(theta);
+    const dy = Math.sin(phi) * Math.sin(theta);
+    const dz = Math.cos(phi);
+    const col = shellColors[i % shellColors.length];
+    const line = mkLine([0,0,0], [dx*far, dy*far, dz*far], col, 0.18);
+    group.add(line);
+  }
+
+  // Floating sparks
+  for (let i = 0; i < 60; i++) {
+    const s = mkSphere(0.12, 0xffaa55, 0xff6600);
+    const theta = Math.random() * Math.PI * 2;
+    const phi = Math.acos(2 * Math.random() - 1);
+    const r = 3 + Math.random() * 14;
+    s.position.set(r*Math.sin(phi)*Math.cos(theta), r*Math.sin(phi)*Math.sin(theta), r*Math.cos(phi));
+    s.userData.vel = new THREE.Vector3(
+      (Math.random()-.5)*.025, (Math.random()-.5)*.025, (Math.random()-.5)*.025
+    );
+    group.add(s);
+  }
+
+  document.getElementById('quote').classList.remove('visible');
+}
+
+/* Stage 3: Complexity collapsing back inward */
+function buildStage3() {
+  clearGroup();
+
+  // Many scattered nodes
+  const nodeColors = [0xff7744, 0xffcc44, 0x44ffaa, 0x44aaff, 0xcc66ff, 0xff66aa, 0xffff66, 0x66ffff];
+  const nodes = [];
+  for (let i = 0; i < 28; i++) {
+    const color = nodeColors[i % nodeColors.length];
+    const s = mkSphere(0.35 + Math.random() * 0.25, color, color, 16);
+    const theta = Math.random() * Math.PI * 2;
+    const phi = Math.acos(2 * Math.random() - 1);
+    const r = 5 + Math.random() * 10;
+    s.position.set(r*Math.sin(phi)*Math.cos(theta), r*Math.sin(phi)*Math.sin(theta), r*Math.cos(phi));
+    s.userData.returnVel = s.position.clone().negate().multiplyScalar(0.0015);
+    s.userData.nodeIdx = i;
+    group.add(s);
+    nodes.push(s);
+  }
+
+  // Web of connections between some nodes
+  for (let i = 0; i < 20; i++) {
+    const a = nodes[Math.floor(Math.random() * nodes.length)];
+    const b = nodes[Math.floor(Math.random() * nodes.length)];
+    if (a !== b) {
+      group.add(mkLine(
+        [a.position.x, a.position.y, a.position.z],
+        [b.position.x, b.position.y, b.position.z],
+        0x553322, 0.25
+      ));
+    }
+  }
+
+  // Central attractor (origin)
+  const origin = mkSphere(0.8, 0xff8833, 0xff4400);
+  origin.userData.pulse = true;
+  group.add(origin);
+
+  // Label ring
+  const lr = mkRing(2.5, 0.06, 0xff6622, 0.35);
+  lr.rotation.x = Math.PI / 2;
+  group.add(lr);
+
+  document.getElementById('quote').classList.add('visible');
+}
+
+/* Stage 4: Infinite directions from origin */
+function buildStage4() {
+  clearGroup();
+
+  // Origin
+  const core = mkSphere(1.0, 0xffeecc, 0xffaa44);
+  core.userData.pulse = true;
+  group.add(core);
+
+  // Arrows / direction vectors in all directions
+  const dirColors = [
+    0xff5533, 0xff9922, 0xffdd33, 0x88ff44, 0x33ffcc,
+    0x44aaff, 0x8844ff, 0xff44cc, 0xff8888, 0xaaffaa,
+    0x88ccff, 0xffccff,
+  ];
+  const N = dirColors.length;
+  for (let i = 0; i < N; i++) {
+    const theta = (i / N) * Math.PI * 2;
+    const phi = Math.PI * (0.2 + (i % 3) * 0.3);
+    const dx = Math.sin(phi) * Math.cos(theta);
+    const dy = Math.cos(phi);
+    const dz = Math.sin(phi) * Math.sin(theta);
+    const len = 12 + (i % 3) * 3;
+    const color = dirColors[i];
+
+    // Trail line
+    group.add(mkLine([0,0,0], [dx*len, dy*len, dz*len], color, 0.35));
+
+    // Endpoint sphere
+    const tip = mkSphere(0.4, color, color, 14);
+    tip.position.set(dx*len, dy*len, dz*len);
+    tip.userData.orbitAngle = theta;
+    tip.userData.orbitR = len;
+    tip.userData.orbitY = dy * len;
+    tip.userData.orbitSpeed = 0.003 + (i % 4) * 0.001;
+    tip.userData.orbitPhi = phi;
+    group.add(tip);
+  }
+
+  // Outer sphere wireframe
+  const cage = mkSphere(13, 0x553322, 0x000000, 14);
+  cage.material.wireframe = true;
+  cage.material.transparent = true;
+  cage.material.opacity = 0.07;
+  group.add(cage);
+
+  document.getElementById('quote').classList.remove('visible');
+}
+
+/* Stage 5: Everything returns to stillness — the Dao */
+function buildStage5() {
+  clearGroup();
+
+  // Ultra-bright core
+  const core = mkSphere(1.8, 0xffffff, 0xffddaa);
+  core.userData.pulse = true;
+  group.add(core);
+
+  // Yin-yang inspired dual swirl (two counter-rotating rings)
+  const rA = mkRing(6, 0.1, 0xff9944, 0.4); rA.rotation.x = Math.PI/2; rA.userData.spin = 0.008; group.add(rA);
+  const rB = mkRing(6, 0.06, 0x6644aa, 0.3); rB.rotation.x = Math.PI/2.5; rB.userData.spin = -0.006; group.add(rB);
+  const rC = mkRing(10, 0.08, 0xff6633, 0.2); rC.rotation.x = Math.PI/2; rC.userData.spin = 0.004; group.add(rC);
+  const rD = mkRing(14, 0.06, 0x8855cc, 0.15); rD.rotation.x = Math.PI/2.2; rD.userData.spin = -0.003; group.add(rD);
+
+  // Orbiting particles at each shell
+  const shellDefs = [
+    { r: 6, count: 8, color: 0xff9944, speed: 0.008 },
+    { r: 10, count: 12, color: 0xff6633, speed: 0.005 },
+    { r: 14, count: 16, color: 0x8855cc, speed: 0.003 },
+  ];
+  shellDefs.forEach(({ r, count, color, speed }) => {
+    for (let i = 0; i < count; i++) {
+      const angle = (i / count) * Math.PI * 2;
+      const s = mkSphere(0.25, color, color, 12);
+      s.position.set(Math.cos(angle)*r, Math.sin(i*0.7)*1.5, Math.sin(angle)*r);
+      s.userData.orbitAngle = angle;
+      s.userData.orbitR = r;
+      s.userData.orbitY = Math.sin(i*0.7)*1.5;
+      s.userData.orbitSpeed = speed;
+      group.add(s);
+    }
+  });
+
+  // Lines from core to outer shells (like cosmic threads)
+  for (let i = 0; i < 10; i++) {
+    const theta = (i/10)*Math.PI*2;
+    const phi = Math.acos(2*(i/10)-1);
+    const dx = Math.sin(phi)*Math.cos(theta);
+    const dy = Math.sin(phi)*Math.sin(theta);
+    const dz = Math.cos(phi);
+    group.add(mkLine([0,0,0],[dx*15,dy*15,dz*15], 0x6633aa, 0.12));
+  }
+
+  document.getElementById('quote').classList.add('visible');
+}
+
+/* ══════════════════════════════════════════
+   STAGE MACHINE
+══════════════════════════════════════════ */
+let currentStage = 0;
+const card = document.getElementById('card');
+const dots = document.querySelectorAll('.dot');
+const veil = document.getElementById('veil');
+const quoteBox = document.getElementById('quote');
+
+const QUOTES = [
+  { text: '道生一，一生二，二生三，三生万物。', author: '— 老子《道德经》' },
+  { text: '天下万物生于有，有生于无。', author: '— 老子《道德经》' },
+];
+let quoteIdx = 0;
+
+function goToStage(idx) {
+  if (idx < 0 || idx >= STAGES.length) return;
+  veil.classList.add('show');
+
+  setTimeout(() => {
+    currentStage = idx;
+    const s = STAGES[idx];
+    s.build();
+
+    card.querySelector('.step-tag').textContent = s.tag;
+    card.querySelector('h2').textContent = s.title;
+    card.querySelector('p').innerHTML = s.body;
+
+    dots.forEach((d, i) => d.classList.toggle('active', i === idx));
+
+    // Update quote if needed
+    if (s.quote) {
+      const q = QUOTES[quoteIdx % QUOTES.length];
+      quoteBox.querySelector('p').textContent = `"${q.text}"`;
+      quoteBox.querySelector('.author').textContent = q.author;
+      quoteIdx++;
+    }
+
+    // Camera move
+    const [tx, ty, tz] = s.camPos;
+    const start = camera.position.clone();
+    let t = 0;
+    function moveCam() {
+      t += 0.028;
+      if (t >= 1) { camera.position.set(tx, ty, tz); return; }
+      camera.position.lerpVectors(start, new THREE.Vector3(tx, ty, tz), ease(t));
+      requestAnimationFrame(moveCam);
+    }
+    moveCam();
+
+    veil.classList.remove('show');
+  }, 420);
+}
+
+function ease(t) { return t < 0.5 ? 2*t*t : -1+(4-2*t)*t; }
+
+document.getElementById('btn-next').addEventListener('click', () => goToStage(currentStage + 1));
+document.getElementById('btn-prev').addEventListener('click', () => goToStage(currentStage - 1));
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === ' ') goToStage(currentStage + 1);
+  if (e.key === 'ArrowLeft') goToStage(currentStage - 1);
+});
+
+/* ══════════════════════════════════════════
+   ANIMATION LOOP
+══════════════════════════════════════════ */
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const t = clock.getElapsedTime();
+
+  group.children.forEach(obj => {
+    // Orbit (mesh)
+    if (obj.userData.orbitAngle !== undefined && !obj.isGroup) {
+      if (obj.userData.orbitPhi !== undefined) {
+        // Full 3D orbit
+        obj.userData.orbitAngle += obj.userData.orbitSpeed || 0.003;
+        const a = obj.userData.orbitAngle;
+        const phi = obj.userData.orbitPhi;
+        const r = obj.userData.orbitR;
+        obj.position.set(
+          Math.sin(phi)*Math.cos(a)*r,
+          Math.cos(phi)*r,
+          Math.sin(phi)*Math.sin(a)*r
+        );
+      } else {
+        obj.userData.orbitAngle += obj.userData.orbitSpeed || 0.003;
+        const a = obj.userData.orbitAngle;
+        const r = obj.userData.orbitR;
+        const y = obj.userData.orbitY || 0;
+        obj.position.set(Math.cos(a)*r, y + Math.sin(t*.6+a)*.25, Math.sin(a)*r);
+      }
+    }
+
+    // Ring spin
+    if (obj.userData.spin) {
+      obj.rotation.z += obj.userData.spin;
+    }
+
+    // Pulse
+    if (obj.userData.pulse) {
+      obj.scale.setScalar(1 + Math.sin(t * 2.8) * 0.12);
+    }
+    if (obj.userData.slowPulse) {
+      obj.scale.setScalar(1 + Math.sin(t * 1.2) * 0.2);
+    }
+
+    // Drift (expanding / contracting sparks)
+    if (obj.userData.vel) {
+      obj.position.add(obj.userData.vel);
+      if (obj.position.length() > 22) obj.userData.vel.negate();
+    }
+
+    // Return to origin (stage 3 nodes)
+    if (obj.userData.returnVel) {
+      if (obj.position.length() > 0.5) {
+        obj.position.add(obj.userData.returnVel);
+      }
+    }
+
+    // Groups (atom-like clusters)
+    if (obj.isGroup) {
+      if (obj.userData.orbitAngle !== undefined) {
+        obj.userData.orbitAngle += obj.userData.orbitSpeed || 0.002;
+        const a = obj.userData.orbitAngle;
+        const r = obj.userData.orbitR;
+        obj.position.set(Math.cos(a)*r, obj.position.y + Math.sin(t*.4+a)*.008, Math.sin(a)*r);
+      }
+      obj.children.forEach(child => {
+        if (child.userData.vel) {
+          child.position.add(child.userData.vel);
+          if (child.position.length() > 3.2) child.userData.vel.negate();
+        }
+      });
+    }
+  });
+
+  controls.update();
+  composer.render();
+}
+
+/* ══════════════════════════════════════════
+   INIT
+══════════════════════════════════════════ */
+goToStage(0);
+animate();
+
+window.addEventListener('resize', () => {
+  const w = window.innerWidth, h = window.innerHeight;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+  composer.setSize(w, h);
+});
+</script>
+</body>
+</html>
